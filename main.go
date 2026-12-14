@@ -1,240 +1,169 @@
 package main
 
 import (
-	"bufio"
+	"errors"
+	"flag"
 	"fmt"
+	"io"
 	"os"
-	"reflect"
-	"strconv"
 	"strings"
+	"unicode/utf8"
 
+	"github.com/MAksimyst/repository/analyzer"
 	"github.com/compilyator/VNTU_GoLang/labs/Lab2Data/nburate"
 )
 
-func category(value float64) string {
-	if value < 50 {
+const (
+	appName = "Аналізатор курсів валют"
+	variant = "Варіант № 16: курси валют НБУ" // впишіть номер свого варіанта
+	version = "3.0.0"
 
-	}
-	if value <= 29.99 {
-		return "Low"
-	}
-	if value < 40 {
-		return "Moderate"
-	}
-	if value < 55 {
-		return "High"
-	}
-	return "Very high"
-}
+	maxSubjectLength = 100
+
+	exitOK    = 0
+	exitData  = 1
+	exitUsage = 2
+)
+
+const usage = `Команди:
+  analyze --count N --subject КОД [--seed N]
+  help
+  version
+
+Прапорці analyze:
+  --count    кількість значень, від 5 до 100 (обов'язковий)
+  --subject  код валюти, наприклад USD (обов'язковий)
+  --seed     число для відтворюваної генерації (необов'язковий)
+`
 
 func main() {
-	reader := bufio.NewReader(os.Stdin)
+	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
+}
 
-	fmt.Print("Enter count (5-100): ")
-	text, _ := reader.ReadString('\n')
-	count, err := strconv.Atoi(strings.TrimSpace(text))
-
-	if err != nil || count < 5 || count > 100 {
-		fmt.Println("Wrong count!")
-		return
+// run обирає підкоманду та повертає код завершення.
+func run(args []string, stdout, stderr io.Writer) int {
+	if len(args) == 0 {
+		return usageError(stderr, "не вказано команду")
 	}
 
-	fmt.Print("Enter currency: ")
-	currency, _ := reader.ReadString('\n')
-	currency = strings.TrimSpace(currency)
+	switch args[0] {
+	case "analyze":
+		return runAnalyze(args[1:], stdout, stderr)
+	case "help":
+		if len(args) > 1 {
+			return usageError(stderr, "help не приймає параметрів")
+		}
+		printHelp(stdout)
+		return exitOK
+	case "version":
+		if len(args) > 1 {
+			return usageError(stderr, "version не приймає параметрів")
+		}
+		fmt.Fprintln(stdout, appName, version)
+		return exitOK
+	default:
+		return usageError(stderr, "невідома команда: "+args[0])
+	}
+}
 
+func runAnalyze(args []string, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("analyze", flag.ContinueOnError)
+	fs.SetOutput(io.Discard) // повідомлення виводимо самі
+	count := fs.Int("count", 0, "")
+	subject := fs.String("subject", "", "")
+	seed := fs.Int64("seed", 0, "")
+
+	err := fs.Parse(args)
+	if errors.Is(err, flag.ErrHelp) {
+		printHelp(stdout)
+		return exitOK
+	}
+	if err != nil {
+		return usageError(stderr, err.Error())
+	}
+	if fs.NArg() > 0 {
+		return usageError(stderr, "зайві параметри: "+strings.Join(fs.Args(), " "))
+	}
+
+	// Запам'ятовуємо, які прапорці передав користувач.
+	passed := map[string]bool{}
+	fs.Visit(func(f *flag.Flag) { passed[f.Name] = true })
+
+	if !passed["count"] {
+		return usageError(stderr, "потрібен прапорець --count")
+	}
+	if *count < analyzer.MinCount || *count > analyzer.MaxCount {
+		return usageError(stderr, "--count має бути від 5 до 100")
+	}
+
+	currency := strings.ToUpper(strings.TrimSpace(*subject))
 	if currency == "" {
-		fmt.Println("Currency cannot be empty!")
-		return
+		return usageError(stderr, "потрібен непорожній --subject")
+	}
+	if utf8.RuneCountInString(currency) > maxSubjectLength {
+		return usageError(stderr, "--subject довший за 100 символів")
 	}
 
-	currency = strings.ToUpper(currency)
-
-	values, err := nburate.Generate(count, currency)
-
+	var values []float64
+	if passed["seed"] {
+		values, err = nburate.GenerateWithSeed(*count, currency, *seed)
+	} else {
+		values, err = nburate.Generate(*count, currency)
+	}
 	if err != nil {
-		fmt.Println("Error:", err)
-		return
+		return dataError(stderr, err)
+	}
+	if len(values) != *count {
+		return dataError(stderr, errors.New("генератор повернув неправильну кількість значень"))
 	}
 
-	fmt.Println("\nCurrency:", currency)
+	series, err := analyzer.NewRateSeries(currency, values)
+	if err != nil {
+		return dataError(stderr, err)
+	}
 
+	printReport(stdout, currency, values, series.Analyze())
+	return exitOK
+}
+
+func printHelp(w io.Writer) {
+	fmt.Fprintf(w, "%s\n%s\n\n%s", appName, variant, usage)
+}
+
+func usageError(w io.Writer, message string) int {
+	fmt.Fprintf(w, "Помилка: %s\n\n%s", message, usage)
+	return exitUsage
+}
+
+func dataError(w io.Writer, err error) int {
+	fmt.Fprintln(w, "Помилка:", err)
+	return exitData
+}
+
+func printReport(w io.Writer, currency string, values []float64, report analyzer.Report) {
+	fmt.Fprintln(w, "Currency:", currency)
 	for i, value := range values {
-		fmt.Printf("%d) %.2f UAH\n", i+1, value)
+		fmt.Fprintf(w, "%d) %.2f UAH\n", i+1, value)
 	}
 
-	min := values[0]
-	max := values[0]
-	sum := 0.0
+	fmt.Fprintln(w, "\n--- RESULTS ---")
+	fmt.Fprintln(w, "Count:", report.Count)
+	fmt.Fprintf(w, "Sum: %.2f\n", report.Sum)
+	fmt.Fprintf(w, "Minimum: %.2f\n", report.Min)
+	fmt.Fprintf(w, "Maximum: %.2f\n", report.Max)
+	fmt.Fprintf(w, "Average: %.2f\n", report.Average)
 
-	low := 0
-	moderate := 0
-	high := 0
-	veryHigh := 0
-	kuchno := 0
-	rangeOK := true
-
-	for _, value := range values {
-		sum += value
-
-		if value < 8 {
-			fmt.Println("Кучно")
-			kuchno++
-		}
-
-		if value < min {
-			min = value
-		}
-
-		if value > max {
-			max = value
-		}
-
-		if value < 20 || value > 80 {
-			rangeOK = false
-		}
-
-		switch category(value) {
-		case "Кучно":
-			kuchno++
-		case "Low":
-			low++
-		case "Moderate":
-			moderate++
-		case "High":
-			high++
-		case "Very high":
-			veryHigh++
-		}
+	fmt.Fprintln(w, "\n--- CATEGORIES ---")
+	for _, c := range report.Categories {
+		fmt.Fprintf(w, "%s: %d\n", c.Name, c.Count)
 	}
 
-	avg := sum / float64(len(values))
-
-	fmt.Println("\n--- RESULTS ---")
-	fmt.Printf("Sum: %.2f\n", sum)
-	fmt.Printf("Minimum: %.2f\n", min)
-	fmt.Printf("Maximum: %.2f\n", max)
-	fmt.Printf("Average: %.2f\n", avg)
-
-	fmt.Println("\n--- CATEGORIES ---")
-	fmt.Println("Кучно:", kuchno)
-	fmt.Println("Low:", low)
-	fmt.Println("Moderate:", moderate)
-	fmt.Println("High:", high)
-	fmt.Println("Very high:", veryHigh)
-
-	fmt.Println("\n--- RANGE CHECK ---")
-	fmt.Println("PASSED:", rangeOK)
-
-	fmt.Println("\n--- REPEATS: LOOPS ---")
-
-	found := false
-
-	for i := 0; i < len(values); i++ {
-		already := false
-
-		for j := 0; j < i; j++ {
-			if values[i] == values[j] {
-				already = true
-			}
-		}
-
-		if !already {
-			n := 0
-
-			for j := 0; j < len(values); j++ {
-				if values[i] == values[j] {
-					n++
-				}
-			}
-
-			if n > 1 {
-				fmt.Printf("%.2f - %d times\n", values[i], n)
-				found = true
-			}
-		}
+	fmt.Fprintln(w, "\n--- REPEATS ---")
+	if len(report.Repeats) == 0 {
+		fmt.Fprintln(w, "No repeats")
 	}
-
-	if !found {
-		fmt.Println("No repeats")
+	for _, r := range report.Repeats {
+		// Без округлення, щоб різні значення не виглядали однаковими.
+		fmt.Fprintf(w, "%v - %d times\n", r.Value, r.Count)
 	}
-
-	fmt.Println("\n--- REPEATS: MAP ---")
-
-	m := make(map[float64]int)
-
-	for _, value := range values {
-		m[value]++
-	}
-
-	found = false
-
-	for value, n := range m {
-		if n > 1 {
-			fmt.Printf("%.2f - %d times\n", value, n)
-			found = true
-		}
-	}
-
-	if !found {
-		fmt.Println("No repeats")
-	}
-
-	fmt.Println("\n--- SEED CHECK ---")
-
-	a, e1 := nburate.GenerateWithSeed(count, currency, 42)
-	b, e2 := nburate.GenerateWithSeed(count, currency, 42)
-	c, e3 := nburate.GenerateWithSeed(count, currency, 43)
-
-	if e1 != nil || e2 != nil || e3 != nil {
-		fmt.Println("Seed check: ERROR")
-	} else {
-		fmt.Println("Same seed:", reflect.DeepEqual(a, b))
-		fmt.Println("Different seed:", !reflect.DeepEqual(a, c))
-	}
-
-	fmt.Println("\n--- EMPTY CURRENCY ---")
-
-	_, err = nburate.Generate(5, "")
-
-	if err != nil {
-		fmt.Println("PASSED")
-	} else {
-		fmt.Println("FAILED")
-	}
-
-	fmt.Println("\n--- BOUNDARY CHECK ---")
-
-	test := []float64{7, 29.99, 30, 39.99, 40, 54.99, 55}
-
-	for _, value := range test {
-		fmt.Printf("%.2f - %s\n", value, category(value))
-	}
-
-	fmt.Println("\n--- MANUAL EXAMPLE ---")
-
-	example := []float64{25, 30, 40, 55, 60}
-
-	sum = 0
-	min = example[0]
-	max = example[0]
-
-	for _, value := range example {
-		sum += value
-
-		if value < min {
-			min = value
-		}
-
-		if value > max {
-			max = value
-		}
-	}
-
-	fmt.Printf("Sum: %.2f\n", sum)
-	fmt.Printf("Average: %.2f\n", sum/float64(len(example)))
-	fmt.Printf("Minimum: %.2f\n", min)
-	fmt.Printf("Maximum: %.2f\n", max)
-
-	fmt.Println("\nProgram finished!")
 }
