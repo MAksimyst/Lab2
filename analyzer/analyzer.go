@@ -1,4 +1,3 @@
-// Package analyzer аналізує набір курсів валюти.
 package analyzer
 
 import (
@@ -15,10 +14,8 @@ const (
 	maxRate = 80
 )
 
-// Rate - курс валюти в гривнях.
 type Rate float64
 
-// Category повертає категорію курсу.
 func (r Rate) Category() string {
 	switch {
 	case r <= 29.99:
@@ -32,19 +29,16 @@ func (r Rate) Category() string {
 	}
 }
 
-// RateSeries - перевірений набір курсів однієї валюти.
 type RateSeries struct {
 	currency string
 	rates    []Rate
 }
 
-// CategoryCount - кількість значень в одній категорії.
 type CategoryCount struct {
 	Name  string
 	Count int
 }
 
-// Repeat - значення, яке трапилося кілька разів.
 type Repeat struct {
 	Value Rate
 	Count int
@@ -61,7 +55,6 @@ type Report struct {
 	Repeats    []Repeat
 }
 
-// NewRateSeries перевіряє дані та копіює їх у новий набір.
 func NewRateSeries(currency string, values []float64) (RateSeries, error) {
 	if strings.TrimSpace(currency) == "" {
 		return RateSeries{}, errors.New("порожній код валюти")
@@ -81,9 +74,6 @@ func NewRateSeries(currency string, values []float64) (RateSeries, error) {
 
 	return RateSeries{currency: currency, rates: rates}, nil
 }
-
-// Analyze повертає повний результат аналізу.
-// Набір має бути створений через NewRateSeries.
 func (s RateSeries) Analyze() Report {
 	report := s.statistics()
 	report.Categories = s.categories()
@@ -130,7 +120,6 @@ func (s RateSeries) categories() []CategoryCount {
 	return result
 }
 
-// repeats зберігає порядок першої появи значень.
 func (s RateSeries) repeats() []Repeat {
 	counts := map[Rate]int{}
 	for _, r := range s.rates {
@@ -141,7 +130,7 @@ func (s RateSeries) repeats() []Repeat {
 	for _, r := range s.rates {
 		if counts[r] > 1 {
 			result = append(result, Repeat{Value: r, Count: counts[r]})
-			delete(counts, r) // щоб не додати значення двічі
+			delete(counts, r)
 		}
 	}
 

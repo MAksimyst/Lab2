@@ -7,9 +7,9 @@ import (
 	"io"
 	"os"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/MAksimyst/Lab2/analyzer"
+	"github.com/MAksimyst/Lab2/currencycode"
 	"github.com/compilyator/VNTU_GoLang/labs/Lab2Data/nburate"
 )
 
@@ -17,8 +17,6 @@ const (
 	appName = "Аналізатор курсів валют"
 	variant = "Варіант № 13: курси валют НБУ"
 	version = "3.0.0"
-
-	maxSubjectLength = 100
 
 	exitOK    = 0
 	exitData  = 1
@@ -40,9 +38,7 @@ func main() {
 	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
 }
 
-// run обирає підкоманду та повертає код завершення.
 func run(args []string, stdout, stderr io.Writer) int {
-	// go run . -- ... передає програмі й сам роздільник "--".
 	if len(args) > 0 && args[0] == "--" {
 		args = args[1:]
 	}
@@ -90,7 +86,6 @@ func runAnalyze(args []string, stdout, stderr io.Writer) int {
 		return usageError(stderr, "зайві параметри: "+strings.Join(fs.Args(), " "))
 	}
 
-	// Запам'ятовуємо, які прапорці передав користувач.
 	passed := map[string]bool{}
 	fs.Visit(func(f *flag.Flag) { passed[f.Name] = true })
 
@@ -101,19 +96,18 @@ func runAnalyze(args []string, stdout, stderr io.Writer) int {
 		return usageError(stderr, "--count має бути від 5 до 100")
 	}
 
-	currency := strings.ToUpper(strings.TrimSpace(*subject))
-	if currency == "" {
-		return usageError(stderr, "потрібен непорожній --subject")
+	currency, err := currencycode.NewCurrencyCode(*subject)
+	if err != nil {
+		return usageError(stderr, err.Error())
 	}
-	if utf8.RuneCountInString(currency) > maxSubjectLength {
-		return usageError(stderr, "--subject довший за 100 символів")
-	}
+
+	currencyValue := currency.String()
 
 	var values []float64
 	if passed["seed"] {
-		values, err = nburate.GenerateWithSeed(*count, currency, *seed)
+		values, err = nburate.GenerateWithSeed(*count, currencyValue, *seed)
 	} else {
-		values, err = nburate.Generate(*count, currency)
+		values, err = nburate.Generate(*count, currencyValue)
 	}
 	if err != nil {
 		return dataError(stderr, err)
@@ -122,12 +116,12 @@ func runAnalyze(args []string, stdout, stderr io.Writer) int {
 		return dataError(stderr, errors.New("генератор повернув неправильну кількість значень"))
 	}
 
-	series, err := analyzer.NewRateSeries(currency, values)
+	series, err := analyzer.NewRateSeries(currencyValue, values)
 	if err != nil {
 		return dataError(stderr, err)
 	}
 
-	printReport(stdout, currency, values, series.Analyze())
+	printReport(stdout, currencyValue, values, series.Analyze())
 	return exitOK
 }
 
@@ -168,7 +162,6 @@ func printReport(w io.Writer, currency string, values []float64, report analyzer
 		fmt.Fprintln(w, "No repeats")
 	}
 	for _, r := range report.Repeats {
-		// Без округлення, щоб різні значення не виглядали однаковими.
 		fmt.Fprintf(w, "%v - %d times\n", r.Value, r.Count)
 	}
 }
