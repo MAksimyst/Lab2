@@ -15,7 +15,7 @@ import (
 
 const (
 	appName = "Аналізатор курсів валют"
-	variant = "Варіант № 16: курси валют НБУ" // впишіть номер свого варіанта
+	variant = "Варіант № 13: курси валют НБУ"
 	version = "3.0.0"
 
 	maxSubjectLength = 100
@@ -42,6 +42,11 @@ func main() {
 
 // run обирає підкоманду та повертає код завершення.
 func run(args []string, stdout, stderr io.Writer) int {
+	// go run . -- ... передає програмі й сам роздільник "--".
+	if len(args) > 0 && args[0] == "--" {
+		args = args[1:]
+	}
+
 	if len(args) == 0 {
 		return usageError(stderr, "не вказано команду")
 	}
