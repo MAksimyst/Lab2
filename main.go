@@ -9,7 +9,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/MAksimyst/repository/analyzer"
+	"github.com/MAksimyst/Lab2/analyzer"
 	"github.com/compilyator/VNTU_GoLang/labs/Lab2Data/nburate"
 )
 
