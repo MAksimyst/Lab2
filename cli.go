@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -30,6 +31,7 @@ const (
 const usage = `Команди:
   analyze [--mode online] --count N --subject КОД [--seed N] [--save PATH] [--report PATH]
   analyze --mode offline [--input PATH] [--report PATH]
+  export-metadata --input PATH --output PATH
   help
   version
 
@@ -82,6 +84,8 @@ func run(args []string, stdout, stderr io.Writer, app App) int {
 	switch args[0] {
 	case "analyze":
 		return runAnalyze(args[1:], stdout, stderr, app)
+	case "export-metadata":
+		return runExportMetadata(args[1:], stdout, stderr)
 	case "help":
 		if len(args) > 1 {
 			return usageError(stderr, "help не приймає параметрів")
@@ -327,4 +331,61 @@ func printReport(w io.Writer, currency string, values []float64, result analyzer
 		// Без округлення, щоб різні значення не виглядали однаковими.
 		fmt.Fprintf(w, "%v - %d times\n", r.Value, r.Count)
 	}
+}
+
+type metadata struct {
+	Currency    string    `json:"currency"`
+	Unit        string    `json:"unit"`
+	Count       int       `json:"count"`
+	Generator   string    `json:"generator"`
+	RetrievedAt time.Time `json:"retrievedAt"`
+	Seed        *int64    `json:"seed,omitempty"`
+}
+
+func runExportMetadata(args []string, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("export-metadata", flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+
+	input := fs.String("input", "", "")
+	output := fs.String("output", "", "")
+
+	if err := fs.Parse(args); err != nil {
+		return usageError(stderr, err.Error())
+	}
+
+	if fs.NArg() > 0 || *input == "" || *output == "" {
+		return usageError(stderr, "потрібні --input і --output")
+	}
+
+	if samePath(*input, *output) {
+		return usageError(stderr, "шляхи файлів мають бути різними")
+	}
+
+	data, err := load(*input)
+	if err != nil {
+		return dataError(stderr, err)
+	}
+
+	result := metadata{
+		Currency:    data.Subject,
+		Unit:        dataset.Unit,
+		Count:       len(data.Values),
+		Generator:   data.Generator,
+		RetrievedAt: data.RetrievedAt,
+		Seed:        data.Seed,
+	}
+
+	content, err := json.MarshalIndent(result, "", "  ")
+	if err != nil {
+		return dataError(stderr, err)
+	}
+
+	content = append(content, '\n')
+
+	if err := dataset.WriteNew(*output, content); err != nil {
+		return dataError(stderr, err)
+	}
+
+	fmt.Fprintln(stdout, "Metadata saved:", *output)
+	return exitOK
 }
