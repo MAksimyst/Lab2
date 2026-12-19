@@ -1,4 +1,4 @@
-module github.com/MAksimyst/Lab2
+module github.com/MAksimyst/go-lab4
 
 go 1.27.1
 

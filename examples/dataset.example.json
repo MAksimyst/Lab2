@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "variant": 13,
+  "variantName": "курси валют НБУ",
+  "subject": "USD",
+  "unit": "UAH",
+  "generator": "example-fixture",
+  "retrievedAt": "2026-12-18T12:00:00+02:00",
+  "seed": 42,
+  "count": 10,
+  "values": [41.5, 28.25, 41.5, 35, 28.25, 41.5, 33.1, 44.75, 35, 38.4]
+}

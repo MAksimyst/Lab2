@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Звіт з аналізу курсів валюти USD</title>
+<style>
+:root { color-scheme: light; font-family: Arial, sans-serif; color: #172b46; background: #edf3f7; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 32px 16px; }
+main { max-width: 1000px; margin: auto; background: white; padding: 36px; border-top: 6px solid #086574; }
+.eyebrow { color: #086574; font-size: .8rem; letter-spacing: .1em; font-weight: bold; }
+h1 { font-size: clamp(1.6rem, 4vw, 2.4rem); margin: 12px 0; overflow-wrap: anywhere; }
+h2 { margin-top: 32px; font-size: 1.25rem; }
+p, li { line-height: 1.6; overflow-wrap: anywhere; }
+.meta { color: #475569; font-size: .9rem; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin: 24px 0; }
+.card { background: #f1f7f8; border: 1px solid #ccdde1; padding: 16px; border-radius: 6px; }
+.card strong { display: block; font-size: 1.6rem; margin-top: 6px; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+caption { text-align: left; padding-bottom: 10px; color: #475569; line-height: 1.5; }
+th, td { padding: 10px; border-bottom: 1px solid #dce5ec; text-align: left; }
+th { background: #172b46; color: white; }
+td { overflow-wrap: anywhere; }
+.number { text-align: right; font-variant-numeric: tabular-nums; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; }
+dt { font-weight: bold; }
+dd { margin: 0; overflow-wrap: anywhere; }
+footer { border-top: 1px solid #dce5ec; margin-top: 30px; padding-top: 16px; color: #475569; font-size: .9rem; }
+button { background: #086574; color: white; border: 0; padding: 10px 18px; border-radius: 4px; font-size: 1rem; cursor: pointer; }
+button:focus-visible { outline: 3px solid #172b46; outline-offset: 3px; }
+@media (max-width: 600px) { main { padding: 20px; } dl { grid-template-columns: 1fr; } }
+@media print { body { background: white; padding: 0; } main { padding: 0; border: 0; } button { display: none; } }
+</style>
+</head>
+<body>
+<main>
+<header>
+<p class="eyebrow">ЛАБОРАТОРНА РОБОТА № 4 • ВАРІАНТ 13</p>
+<h1>Звіт з аналізу курсів валюти USD</h1>
+<p>Варіант № 13: курси валют НБУ. Предметний параметр (валюта): <strong>USD</strong>.</p>
+</header>
+
+<section>
+<h2>Походження набору</h2>
+<dl>
+<dt>Джерело даних</dt><dd>nburate</dd>
+<dt>Режим поточного запуску</dt><dd>online</dd>
+<dt>Seed</dt><dd>42</dd>
+<dt>Час отримання даних</dt><dd>2026-12-19T00:10:54&#43;02:00</dd>
+<dt>Час створення звіту</dt><dd>2026-12-19T00:10:54&#43;02:00</dd>
+</dl>
+<p class="meta">Час отримання набору береться з даних і не змінюється при офлайн-аналізі. Час створення звіту — окреме значення. Режим запуску не замінює походження: офлайн-файл початково отримано від генератора.</p>
+</section>
+
+<section aria-label="Основні показники" class="cards">
+<div class="card">Кількість<strong>20</strong></div>
+<div class="card">Сума, UAH<strong>1048.67</strong></div>
+<div class="card">Мінімум, UAH<strong>26.79</strong></div>
+<div class="card">Максимум, UAH<strong>78.37</strong></div>
+<div class="card">Середнє, UAH<strong>52.43</strong></div>
+</section>
+<p class="meta">Показники обчислено за точними значеннями, а на сторінці округлено до двох знаків після коми. Повтори показано без округлення.</p>
+
+<section>
+<h2>Вихідні значення</h2>
+<div class="table-wrap">
+<table>
+<caption>Значення в порядку отримання. Одиниця вимірювання — UAH (гривні за одиницю валюти). Значення округлено до 0,01.</caption>
+<thead><tr><th scope="col">№</th><th scope="col" class="number">Курс, UAH</th><th scope="col">Категорія</th></tr></thead>
+<tbody>
+
+<tr><td>1</td><td class="number">60.48</td><td>Very high</td></tr>
+
+<tr><td>2</td><td class="number">38.15</td><td>Moderate</td></tr>
+
+<tr><td>3</td><td class="number">61.15</td><td>Very high</td></tr>
+
+<tr><td>4</td><td class="number">60.99</td><td>Very high</td></tr>
+
+<tr><td>5</td><td class="number">26.79</td><td>Low</td></tr>
+
+<tr><td>6</td><td class="number">78.37</td><td>Very high</td></tr>
+
+<tr><td>7</td><td class="number">41.22</td><td>High</td></tr>
+
+<tr><td>8</td><td class="number">46.73</td><td>High</td></tr>
+
+<tr><td>9</td><td class="number">38.15</td><td>Moderate</td></tr>
+
+<tr><td>10</td><td class="number">44.58</td><td>High</td></tr>
+
+<tr><td>11</td><td class="number">72.57</td><td>Very high</td></tr>
+
+<tr><td>12</td><td class="number">70.05</td><td>Very high</td></tr>
+
+<tr><td>13</td><td class="number">42.14</td><td>High</td></tr>
+
+<tr><td>14</td><td class="number">46.29</td><td>High</td></tr>
+
+<tr><td>15</td><td class="number">27.42</td><td>Low</td></tr>
+
+<tr><td>16</td><td class="number">37.65</td><td>Moderate</td></tr>
+
+<tr><td>17</td><td class="number">59.14</td><td>Very high</td></tr>
+
+<tr><td>18</td><td class="number">57.82</td><td>Very high</td></tr>
+
+<tr><td>19</td><td class="number">71.70</td><td>Very high</td></tr>
+
+<tr><td>20</td><td class="number">67.28</td><td>Very high</td></tr>
+
+</tbody>
+</table>
+</div>
+</section>
+
+<section>
+<h2>Категорії</h2>
+<div class="table-wrap">
+<table>
+<caption>Low — до 29,99; Moderate — від 30 до 39,99; High — від 40 до 54,99; Very high — від 55. Нульові кількості теж показано.</caption>
+<thead><tr><th scope="col">Категорія</th><th scope="col" class="number">Кількість</th></tr></thead>
+<tbody>
+
+<tr><td>Low</td><td class="number">2</td></tr>
+
+<tr><td>Moderate</td><td class="number">3</td></tr>
+
+<tr><td>High</td><td class="number">5</td></tr>
+
+<tr><td>Very high</td><td class="number">10</td></tr>
+
+</tbody>
+</table>
+</div>
+</section>
+
+<section>
+<h2>Повтори</h2>
+
+<div class="table-wrap">
+<table>
+<caption>Значення, що трапилися більше одного разу, у порядку першої появи.</caption>
+<thead><tr><th scope="col" class="number">Значення, UAH</th><th scope="col" class="number">Разів</th></tr></thead>
+<tbody>
+
+<tr><td class="number">38.15</td><td class="number">2</td></tr>
+
+</tbody>
+</table>
+</div>
+
+</section>
+
+<footer>
+<p>Звіт сформовано програмою з локальних даних; для перегляду не потрібні інтернет чи сервер. Усі дані видно й без JavaScript.</p>
+<button type="button" id="print-report" hidden>Друк звіту</button>
+</footer>
+</main>
+<script>
+
+const printButton = document.getElementById('print-report');
+printButton.hidden = false;
+printButton.addEventListener('click', () => window.print());
+</script>
+</body>
+</html>
